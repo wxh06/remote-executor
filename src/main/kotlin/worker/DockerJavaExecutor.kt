@@ -1,9 +1,10 @@
 package im.wxh.executor.worker
 
 import com.github.dockerjava.api.DockerClient
+import com.github.dockerjava.api.async.ResultCallback
+import com.github.dockerjava.api.model.Frame
 import com.github.dockerjava.core.DefaultDockerClientConfig
 import com.github.dockerjava.core.DockerClientImpl
-import com.github.dockerjava.core.command.ExecStartResultCallback
 import com.github.dockerjava.httpclient5.ApacheDockerHttpClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -38,13 +39,11 @@ class DockerJavaExecutor : RemoteExecutor {
             val exec = dockerClient.execCreateCmd(currentContainerId).withAttachStdout(true).withAttachStderr(true)
                 .withCmd("sh", "-c", script).exec()
 
-            val outputStream = ByteArrayOutputStream()
-            dockerClient.execStartCmd(exec.id).exec(ExecStartResultCallback(outputStream, outputStream))
-                .awaitCompletion()
-            val output = outputStream.toString(Charsets.UTF_8.name())
+            val callback = OutputCallback()
+            dockerClient.execStartCmd(exec.id).exec(callback).awaitCompletion()
             val inspectExecResponse = dockerClient.inspectExecCmd(exec.id).exec()
             val exitCode = inspectExecResponse.exitCodeLong.toInt()
-            ExecutionResult(exitCode, output)
+            ExecutionResult(exitCode, callback.output)
         }
     }
 
@@ -56,5 +55,15 @@ class DockerJavaExecutor : RemoteExecutor {
                 it.removeContainerCmd(currentContainerId).withForce(true).exec()
             }
         }
+    }
+}
+
+/** Collects streamed Docker exec frames and exposes them as a UTF-8 string. */
+private class OutputCallback : ResultCallback.Adapter<Frame>() {
+    private val outputStream = ByteArrayOutputStream()
+    val output: String get() = outputStream.toString(Charsets.UTF_8.name())
+    override fun onNext(frame: Frame?) {
+        if (frame != null) outputStream.write(frame.payload)
+        super.onNext(frame)
     }
 }
