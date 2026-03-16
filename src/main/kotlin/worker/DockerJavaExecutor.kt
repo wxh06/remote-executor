@@ -25,6 +25,7 @@ class DockerJavaExecutor : RemoteExecutor {
     }
 
     private var containerId: String? = null
+    override val initialized: Boolean get() = containerId != null
 
     override suspend fun initialize(resources: ResourceSpec) {
         withContext(Dispatchers.IO) {
