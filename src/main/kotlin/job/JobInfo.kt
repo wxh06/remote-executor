@@ -7,6 +7,7 @@ import java.util.*
 @Serializable
 data class JobInfo(
     @Serializable(with = UUIDSerializer::class) val id: UUID,
+    val resources: ResourceSpec,
     val script: String,
     // Using 'val' ensures immutability. In a concurrent environment,
     // it is strictly safer to update state using .copy() and replacing

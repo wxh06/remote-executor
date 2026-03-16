@@ -41,7 +41,7 @@ private suspend fun startWorker() {
         var jobInfo = jobStore[jobId] ?: continue
         val executor: RemoteExecutor = DockerJavaExecutor()
         try {
-            executor.initialize()
+            executor.initialize(jobInfo.resources)
             log.info("Initialized")
 
             jobStore[jobId] = jobInfo.copy(status = JobStatus.IN_PROGRESS).also {

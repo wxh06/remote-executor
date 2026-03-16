@@ -1,6 +1,7 @@
 package im.wxh.executor
 
 import im.wxh.executor.job.JobInfo
+import im.wxh.executor.job.ResourceSpec
 import io.ktor.client.call.*
 import io.ktor.client.plugins.contentnegotiation.*
 import io.ktor.client.request.*
@@ -24,14 +25,14 @@ class ApplicationTest {
             install(ContentNegotiation) { json() }
         }
 
-        val script = "script"
+        val req = JobRequest(cpuCount = 1, script = "sleep 1")
         val jobId = client.post("/jobs") {
             contentType(ContentType.Application.Json)
-            setBody(JobRequest(script))
+            setBody(req)
         }.apply {
             assertEquals(HttpStatusCode.Accepted, status)
         }.body<JobCreationResponse>().id
-        val expectedJobInfo = JobInfo(jobId, script)
+        val expectedJobInfo = JobInfo(jobId, ResourceSpec(req.memory, req.cpuCount), req.script)
 
         client.get("/jobs").apply {
             assertEquals(HttpStatusCode.OK, status)

@@ -1,6 +1,7 @@
 package im.wxh.executor
 
 import im.wxh.executor.job.JobInfo
+import im.wxh.executor.job.ResourceSpec
 import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.request.*
@@ -10,7 +11,7 @@ import kotlinx.serialization.Serializable
 import java.util.*
 
 @Serializable
-data class JobRequest(val script: String)
+data class JobRequest(val memory: Long? = null, val cpuCount: Int? = null, val script: String)
 
 @Serializable
 data class JobCreationResponse(@Serializable(with = UUIDSerializer::class) val id: UUID)
@@ -18,9 +19,9 @@ data class JobCreationResponse(@Serializable(with = UUIDSerializer::class) val i
 fun Application.configureRouting() {
     routing {
         post("/jobs") {
-            val script = call.receive<JobRequest>().script
+            val job = call.receive<JobRequest>()
             val jobId = UUID.randomUUID()
-            val jobInfo = JobInfo(jobId, script)
+            val jobInfo = JobInfo(jobId, ResourceSpec(job.memory, job.cpuCount), job.script)
             jobStore[jobId] = jobInfo
 
             pendingJobs.send(jobId)

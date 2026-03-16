@@ -3,9 +3,11 @@ package im.wxh.executor.worker
 import com.github.dockerjava.api.DockerClient
 import com.github.dockerjava.api.async.ResultCallback
 import com.github.dockerjava.api.model.Frame
+import com.github.dockerjava.api.model.HostConfig
 import com.github.dockerjava.core.DefaultDockerClientConfig
 import com.github.dockerjava.core.DockerClientImpl
 import com.github.dockerjava.httpclient5.ApacheDockerHttpClient
+import im.wxh.executor.job.ResourceSpec
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
@@ -24,9 +26,17 @@ class DockerJavaExecutor : RemoteExecutor {
 
     private var containerId: String? = null
 
-    override suspend fun initialize() {
+    override suspend fun initialize(resources: ResourceSpec) {
         withContext(Dispatchers.IO) {
-            val container = dockerClient.createContainerCmd(IMAGE).withCmd("tail", "-f", "/dev/null").exec()
+            val hostConfig = HostConfig.newHostConfig()
+            if (resources.memory != null)
+                hostConfig.withMemory(resources.memory)
+            if (resources.cpuCount != null)
+                hostConfig.withNanoCPUs(resources.cpuCount * 1_000_000_000L) // 1 CPU = 1,000,000,000 NanoCPUs
+
+            val container =
+                dockerClient.createContainerCmd(IMAGE).withCmd("tail", "-f", "/dev/null").withHostConfig(hostConfig)
+                    .exec()
             containerId = container.id
             dockerClient.startContainerCmd(container.id).exec()
         }
