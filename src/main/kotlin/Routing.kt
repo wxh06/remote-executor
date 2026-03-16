@@ -7,6 +7,7 @@ import io.ktor.server.application.*
 import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
+import io.ktor.server.routing.openapi.*
 import kotlinx.serialization.Serializable
 import java.util.*
 
@@ -27,10 +28,21 @@ fun Application.configureRouting() {
             pendingJobs.send(jobId)
 
             call.respond(HttpStatusCode.Accepted, JobCreationResponse(jobId))
+        }.describe {
+            summary = "Submit a new execution job"
+            description = """
+                Submit a shell script along with the required resources (e.g., CPU, memory). 
+                The system will automatically provision a remote executor (using cold start or pre-warmed pool) 
+                and execute the script asynchronously. Returns a Job ID for status tracking.
+            """.trimIndent()
         }
 
         get("/jobs") {
             call.respond(jobStore.keys.map { it.toString() })
+        }.describe {
+            summary = "List all jobs"
+            description =
+                "Retrieves a list of UUIDs for all jobs currently tracked by the system (including QUEUED, IN_PROGRESS, and FINISHED states)."
         }
 
         get("/jobs/{id}") {
@@ -41,6 +53,12 @@ fun Application.configureRouting() {
             }
             val jobInfo = jobStore[jobId] ?: return@get call.respond(HttpStatusCode.NotFound)
             call.respond(jobInfo)
+        }.describe {
+            summary = "Get job details and status"
+            description = """
+                Retrieve the current state, requested resource specifications, and the original script of a specific job by its ID. 
+                If the job has reached the FINISHED state, the response will also include the execution result (exit code and standard output/error).
+            """.trimIndent()
         }
     }
 }

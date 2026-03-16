@@ -1,43 +1,39 @@
-# remote-executor
+# Remote Executor Service
 
-This project was created using the [Ktor Project Generator](https://start.ktor.io).
+A simple, asynchronous service designed to execute shell commands on remote executors, simulating a cloud-native CI/CD provisioning environment.
 
-Here are some useful links to get you started:
+This project was built using **Kotlin**, **Ktor**, and **Docker** (docker-java).
 
-- [Ktor Documentation](https://ktor.io/docs/home.html)
-- [Ktor GitHub page](https://github.com/ktorio/ktor)
-- The [Ktor Slack chat](https://app.slack.com/client/T09229ZC6/C0A974TJ9). You'll need
-  to [request an invite](https://surveys.jetbrains.com/s3/kotlin-slack-sign-up) to join.
+## Prerequisites
 
-## Features
+To run this project locally, ensure you have the following installed and running:
+- **Java 21**
+- **Docker Daemon** (Ensure Docker Desktop or the Docker engine is running on your machine, as the service uses it to provision remote executors).
 
-Here's a list of features included in this project:
+## Launch
 
-| Name                                                                   | Description                                                                        |
-|------------------------------------------------------------------------|------------------------------------------------------------------------------------|
-| [Routing](https://start.ktor.io/p/routing)                             | Provides a structured routing DSL                                                  |
-| [Content Negotiation](https://start.ktor.io/p/content-negotiation)     | Provides automatic content conversion according to Content-Type and Accept headers |
-| [kotlinx.serialization](https://start.ktor.io/p/kotlinx-serialization) | Handles JSON serialization using kotlinx.serialization library                     |
-| [Call Logging](https://start.ktor.io/p/call-logging)                   | Logs client requests                                                               |
+Clone the repository and run the application using Gradle:
 
-## Building & Running
-
-To build or run the project, use one of the following tasks:
-
-| Task                                    | Description                                                          |
-|-----------------------------------------|----------------------------------------------------------------------|
-| `./gradlew test`                        | Run the tests                                                        |
-| `./gradlew build`                       | Build everything                                                     |
-| `./gradlew buildFatJar`                 | Build an executable JAR of the server with all dependencies included |
-| `./gradlew buildImage`                  | Build the docker image to use with the fat JAR                       |
-| `./gradlew publishImageToLocalRegistry` | Publish the docker image locally                                     |
-| `./gradlew run`                         | Run the server                                                       |
-| `./gradlew runDocker`                   | Run using the local docker image                                     |
-
-If the server starts successfully, you'll see the following output:
-
-```
-2024-12-04 14:32:45.584 [main] INFO  Application - Application started in 0.303 seconds.
-2024-12-04 14:32:45.682 [main] INFO  Application - Responding at http://0.0.0.0:8080
+```shell
+./gradlew run
 ```
 
+The server will start on <http://localhost:8080>.
+
+## Usage
+
+The easiest way to interact with the service is via the built-in Swagger UI. Once the server is running, simply navigate to: <http://localhost:8080/openapi>
+
+Alternatively, you can use curl to test the endpoints:
+
+1. Submit a Job
+   ```shell
+   curl -X POST http://localhost:8080/jobs \
+        -H "Content-Type: application/json" \
+        -d '{"cpuCount": 1, "script": "echo \"Hello from Remote Executor!\" && sleep 2"}'
+   ```
+
+2. Check Job Status
+   ```shell
+   curl -X GET http://localhost:8080/jobs/{YOUR_JOB_UUID}
+   ```

@@ -25,6 +25,7 @@ fun Application.module() {
     configureSerialization()
     configureMonitoring()
     configureRouting()
+    configureHTTP()
 }
 
 fun Application.worker() {
