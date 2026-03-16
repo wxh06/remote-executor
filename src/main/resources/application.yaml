@@ -2,5 +2,6 @@ ktor:
   application:
     modules:
       - im.wxh.executor.ApplicationKt.module
+      - im.wxh.executor.ApplicationKt.worker
   deployment:
     port: 8080
