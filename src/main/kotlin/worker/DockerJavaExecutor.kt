@@ -29,10 +29,8 @@ class DockerJavaExecutor : RemoteExecutor {
     override suspend fun initialize(resources: ResourceSpec) {
         withContext(Dispatchers.IO) {
             val hostConfig = HostConfig.newHostConfig()
-            if (resources.memory != null)
-                hostConfig.withMemory(resources.memory)
-            if (resources.cpuCount != null)
-                hostConfig.withNanoCPUs(resources.cpuCount * 1_000_000_000L) // 1 CPU = 1,000,000,000 NanoCPUs
+            if (resources.memory != null) hostConfig.withMemory(resources.memory)
+            if (resources.cpuCount != null) hostConfig.withNanoCPUs(resources.cpuCount * 1_000_000_000L) // 1 CPU = 1,000,000,000 NanoCPUs
 
             val container =
                 dockerClient.createContainerCmd(IMAGE).withCmd("tail", "-f", "/dev/null").withHostConfig(hostConfig)

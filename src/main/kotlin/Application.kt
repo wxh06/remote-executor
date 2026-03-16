@@ -3,6 +3,7 @@ package im.wxh.executor
 import im.wxh.executor.job.JobInfo
 import im.wxh.executor.job.JobStatus
 import im.wxh.executor.worker.DockerJavaExecutor
+import im.wxh.executor.worker.ExecutionResult
 import im.wxh.executor.worker.RemoteExecutor
 import io.ktor.server.application.*
 import io.ktor.util.logging.*
@@ -40,6 +41,7 @@ private suspend fun startWorker() {
         val log = KtorSimpleLogger("Job $jobId")
         var jobInfo = jobStore[jobId] ?: continue
         val executor: RemoteExecutor = DockerJavaExecutor()
+        var result: ExecutionResult? = null
         try {
             executor.initialize(jobInfo.resources)
             log.info("Initialized")
@@ -48,10 +50,10 @@ private suspend fun startWorker() {
                 jobInfo = it
             }
 
-            executor.execute(jobInfo.script)
+            result = executor.execute(jobInfo.script)
             log.info("Completed")
         } finally {
-            jobStore[jobId] = jobInfo.copy(status = JobStatus.FINISHED)
+            jobStore[jobId] = jobInfo.copy(status = JobStatus.FINISHED, result = result)
             executor.shutdown()
         }
     }
