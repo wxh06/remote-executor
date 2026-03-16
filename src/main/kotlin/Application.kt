@@ -2,7 +2,10 @@ package im.wxh.executor
 
 import im.wxh.executor.job.JobInfo
 import im.wxh.executor.job.JobStatus
+import im.wxh.executor.worker.DockerJavaExecutor
+import im.wxh.executor.worker.RemoteExecutor
 import io.ktor.server.application.*
+import io.ktor.util.logging.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
@@ -34,15 +37,22 @@ fun Application.worker() {
 
 private suspend fun startWorker() {
     for (jobId in pendingJobs) {
+        val log = KtorSimpleLogger("Job $jobId")
         var jobInfo = jobStore[jobId] ?: continue
+        val executor: RemoteExecutor = DockerJavaExecutor()
         try {
+            executor.initialize()
+            log.info("Initialized")
+
             jobStore[jobId] = jobInfo.copy(status = JobStatus.IN_PROGRESS).also {
                 jobInfo = it
             }
 
-            // TODO call executor
+            executor.execute(jobInfo.script)
+            log.info("Completed")
         } finally {
             jobStore[jobId] = jobInfo.copy(status = JobStatus.FINISHED)
+            executor.shutdown()
         }
     }
 }
